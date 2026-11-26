@@ -85,6 +85,7 @@ writeFileSync(cfgPath, JSON.stringify({
   accounts: {
     personal: { email: "me@example.com", token: { env: "FM_TEST_TOKEN" }, allowSend: true, jmapSessionUrl: `http://127.0.0.1:${port}/session` },
     work: { email: "w@example.com", token: { command: "echo test-token" }, readOnly: true, jmapSessionUrl: `http://127.0.0.1:${port}/session` },
+    cal: { email: "c@example.com", token: { command: "echo test-token" }, appPassword: "unused", calendarReadOnly: true, jmapSessionUrl: `http://127.0.0.1:${port}/session` },
   },
 }));
 
@@ -160,6 +161,11 @@ assert.ok(r.isError); ok("send blocked on account without allowSend/readOnly");
 
 r = await call("search_emails", { account: "nope" });
 assert.ok(r.isError); ok("unknown account rejected");
+
+r = await call("create_event", { account: "cal", summary: "x", start: "2026-12-01" });
+assert.ok(r.isError && /Calendars for "cal" are read-only/.test(r.text)); ok("calendarReadOnly blocks calendar writes");
+r = await call("update_emails", { account: "cal", ids: ["e1"], flagged: true });
+assert.ok(!r.isError); ok("calendarReadOnly still allows mail writes");
 
 await client.close();
 api.close();

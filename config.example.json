@@ -6,6 +6,7 @@
       "email": "you@fastmail.com",
       "token": { "command": "security find-generic-password -s fastmail-mcp -a personal-token -w" },
       "appPassword": { "command": "security find-generic-password -s fastmail-mcp -a personal-caldav -w" },
+      "calendarReadOnly": true,
       "allowSend": false
     },
     "family": {

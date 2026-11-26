@@ -37,6 +37,11 @@ export class Account {
     if (this.cfg.readOnly) throw new Error(`Account "${this.name}" is read-only; refusing to ${action}.`);
   }
 
+  assertCalendarWritable(action: string) {
+    this.assertWritable(action);
+    if (this.cfg.calendarReadOnly) throw new Error(`Calendars for "${this.name}" are read-only; refusing to ${action}.`);
+  }
+
   async mailAccountId() {
     return this.jmap.accountId(CAP.mail);
   }

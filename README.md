@@ -51,6 +51,7 @@ security add-generic-password -s fastmail-mcp -a personal-caldav -w
 | Setting | Default | Effect |
 |---|---|---|
 | `readOnly` | `false` | Refuses every write: flags, moves, drafts, sends and calendar edits |
+| `calendarReadOnly` | `false` | Refuses calendar writes (create, update, delete events) while still allowing mail writes |
 | `allowSend` | `false` | `send_email` refuses unless this is `true`. `save_draft` always works. |
 | `allowPermanentDelete` | `false` | `delete_emails` can only move mail to Trash |
 
