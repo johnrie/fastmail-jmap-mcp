@@ -1,0 +1,106 @@
+# fastmail-jmap-mcp
+
+An MCP server that gives Claude access to **several Fastmail accounts at once**: mail and labels over JMAP, calendars over CalDAV.
+
+- **Phase 1 (this):** runs locally over stdio for Claude Code or Claude Desktop.
+- **Phase 2:** the same binary runs as an HTTP server on a Raspberry Pi. See [docs/PHASE2.md](docs/PHASE2.md).
+
+## Tools
+
+Every tool takes an optional `account`. If you leave it out, the `defaultAccount` is used.
+
+| Area | Tools |
+|---|---|
+| Accounts | `list_accounts` |
+| Mail | `search_emails`, `get_email`, `get_thread`, `update_emails` (read/unread, flag, add/remove labels, move), `delete_emails` (Trash; permanent only if allowed) |
+| Labels / mailboxes | `list_mailboxes`, `create_mailbox`, `update_mailbox` (rename/move), `delete_mailbox` |
+| Compose | `list_identities`, `save_draft`, `send_email` (only works when `allowSend` is on) |
+| Calendars | `list_calendars`, `list_events` (expands recurring events), `create_event`, `update_event`, `delete_event` |
+
+You can refer to a mailbox or label by its role (`inbox`, `archive`, `trash`, `junk`, `sent`, `drafts`), its full path (`Work/Clients`), a unique name, or its id. In Fastmail, labels and folders are the same JMAP object: adding a label means adding a mailbox to the email's `mailboxIds`.
+
+## Credentials
+
+Each account needs:
+
+1. **An API token**, for mail. In Fastmail, go to **Settings → Privacy & Security → Manage API tokens → New API token** and choose **JMAP**. Grant these scopes:
+   - **Email**. Turn off read-only if you want to change anything.
+   - **Email submission**. Needed for `send_email` and `list_identities`. Drafts work without it.
+2. **An app password with CalDAV access**, for calendars. This is optional. Go to **Settings → Privacy & Security → App passwords → New app password** and choose access **Calendars (CalDAV)**. Fastmail API tokens don't expose calendars yet, which is why calendars go over CalDAV.
+
+Keep secrets out of the config file. A secret can be any of these:
+
+```jsonc
+"token": "fmu1-…"                                    // literal (testing only)
+"token": { "env": "FASTMAIL_PERSONAL_TOKEN" }         // environment variable
+"token": { "command": "security find-generic-password -s fastmail-mcp -a personal-token -w" }  // any command's stdout
+```
+
+To store secrets in the macOS Keychain, run these. Each one prompts for the value, so it never lands in your shell history.
+
+```bash
+security add-generic-password -s fastmail-mcp -a personal-token -w
+```
+
+```bash
+security add-generic-password -s fastmail-mcp -a personal-caldav -w
+```
+
+## Safety switches (per account)
+
+| Setting | Default | Effect |
+|---|---|---|
+| `readOnly` | `false` | Refuses every write: flags, moves, drafts, sends and calendar edits |
+| `allowSend` | `false` | `send_email` refuses unless this is `true`. `save_draft` always works. |
+| `allowPermanentDelete` | `false` | `delete_emails` can only move mail to Trash |
+
+## Setup
+
+```bash
+npm install && npm run build
+```
+
+```bash
+mkdir -p ~/.config/fastmail-mcp && cp config.example.json ~/.config/fastmail-mcp/config.json
+```
+
+Edit `~/.config/fastmail-mcp/config.json`. Then run the check, which verifies every account's token, scopes, mailboxes and CalDAV login:
+
+```bash
+npm run check
+```
+
+To use a different config location, set `FASTMAIL_MCP_CONFIG=/path/to/config.json`.
+
+### Register with Claude Code
+
+```bash
+claude mcp add --scope user fastmail -- node "$(pwd)/dist/index.js"
+```
+
+### Register with Claude Desktop
+
+Add this to `~/Library/Application Support/Claude/claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "fastmail": { "command": "node", "args": ["/absolute/path/to/fastmail-jmap-mcp/dist/index.js"] }
+  }
+}
+```
+
+## Tests
+
+```bash
+npm test
+```
+
+The tests run offline. They exercise every mail tool against a mock JMAP server, and check iCalendar parsing and recurrence expansion (including DST and moved occurrences). They do not cover the live CalDAV round-trip; use `npm run check` against a real account for that.
+
+## Notes and limits
+
+- One-off events are stored in UTC. Recurring events are stored with a `TZID` so they follow daylight-saving changes. Naive times such as `2026-12-01T14:00` are read in `timezone` from the config, or the system zone if that isn't set.
+- `update_event` and `delete_event` act on the **whole series** of a recurring event. Single-occurrence edits are not supported yet.
+- `create_event` doesn't invite attendees. If you edit or delete an event that has attendees and you're the organizer, Fastmail may email them.
+- Attachments are listed with their `blobId`, but there is no download or attach tool yet.

@@ -1,0 +1,17 @@
+{
+  "defaultAccount": "personal",
+  "timezone": "America/Los_Angeles",
+  "accounts": {
+    "personal": {
+      "email": "you@fastmail.com",
+      "token": { "command": "security find-generic-password -s fastmail-mcp -a personal-token -w" },
+      "appPassword": { "command": "security find-generic-password -s fastmail-mcp -a personal-caldav -w" },
+      "allowSend": false
+    },
+    "family": {
+      "email": "family@yourdomain.com",
+      "token": { "env": "FASTMAIL_FAMILY_TOKEN" },
+      "readOnly": true
+    }
+  }
+}

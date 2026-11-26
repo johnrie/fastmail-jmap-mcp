@@ -1,0 +1,40 @@
+# Draft systemd unit for Phase 2 (Raspberry Pi). Not yet tested on the Pi.
+[Unit]
+Description=Fastmail MCP server (HTTP)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/node /opt/fastmail-mcp/dist/index.js --http
+Environment=FASTMAIL_MCP_CONFIG=/etc/fastmail-mcp/config.json
+Environment=MCP_HTTP_HOST=127.0.0.1
+Environment=MCP_HTTP_PORT=3333
+# Contains MCP_HTTP_TOKEN=...  (root:root, chmod 600)
+EnvironmentFile=/etc/fastmail-mcp/http.env
+
+# Encrypted secrets (systemd-creds encrypt), exposed under $CREDENTIALS_DIRECTORY
+LoadCredentialEncrypted=personal-token:/etc/fastmail-mcp/personal-token.cred
+LoadCredentialEncrypted=personal-caldav:/etc/fastmail-mcp/personal-caldav.cred
+
+Restart=on-failure
+RestartSec=5
+
+# Sandboxing
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target
