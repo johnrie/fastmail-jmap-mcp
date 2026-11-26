@@ -414,7 +414,13 @@ export function registerMailTools(server: McpServer, reg: AccountRegistry) {
     subject: z.string().optional().describe('Defaults to "Re: <original subject>" when replying'),
     body: z.string().describe("Plain-text body"),
     htmlBody: z.string().optional().describe("Optional HTML alternative"),
-    from: z.string().optional().describe("Identity email or id (see list_identities). Defaults to the account's address."),
+    from: z
+      .string()
+      .optional()
+      .describe(
+        "Identity email or id (see list_identities). Defaults to the account's address. For replies, use the address the original was sent to. " +
+          "If the token has no sending permission, list_identities is unavailable and this address is used as given for the draft.",
+      ),
     inReplyTo: z.string().optional().describe("Email id being replied to; sets threading headers"),
   };
   type ComposeArgs = {
@@ -430,10 +436,14 @@ export function registerMailTools(server: McpServer, reg: AccountRegistry) {
       const ir = await acct.jmap.request([CAP.mail, CAP.submission], [["Identity/get", { accountId: subAccountId }, "i"]]);
       identities = JmapClient.pick(ir, "i").list;
     } else {
-      // Token without the submission scope: drafts still work, From is the login address.
-      identities = [{ id: "", name: "", email: await acct.email() }];
+      // Token without the submission scope: identities can't be listed, but drafts still work.
+      // Use the requested From address as given (e.g. the alias a message was sent to), else the login address.
+      // Nothing can be sent with such a token, so an unverified From only ever lands in Drafts.
+      const given = a.from && a.from.includes("@") ? parseAddr(a.from) : undefined;
+      identities = [{ id: "", name: given?.name ?? "", email: given?.email ?? (await acct.email()) }];
     }
-    const want = (a.from ?? (await acct.email())).toLowerCase();
+    const fromAddr = a.from?.includes("@") ? parseAddr(a.from).email : a.from;
+    const want = (fromAddr ?? (await acct.email())).toLowerCase();
     const identity =
       identities.find((i) => i.id === a.from || i.email.toLowerCase() === want) ??
       (a.from ? undefined : identities[0]);

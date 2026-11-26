@@ -44,11 +44,11 @@ function resolveRefs(args, responses) {
 const api = createServer(async (req, res) => {
   assert.equal(req.headers.authorization, "Bearer test-token");
   const send = (o) => res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(o));
-  if (req.url === "/session") {
+  if (req.url === "/session" || req.url === "/session-nosub") {
     const base = `http://127.0.0.1:${api.address().port}`;
     return send({ apiUrl: `${base}/api`, downloadUrl: `${base}/dl/{accountId}/{blobId}`, uploadUrl: `${base}/up`, username: "me@example.com",
       state: "s1", capabilities: {}, accounts: {},
-      primaryAccounts: { "urn:ietf:params:jmap:mail": "A1", "urn:ietf:params:jmap:submission": "A1" } });
+      primaryAccounts: req.url === "/session" ? { "urn:ietf:params:jmap:mail": "A1", "urn:ietf:params:jmap:submission": "A1" } : { "urn:ietf:params:jmap:mail": "A1" } });
   }
   let body = ""; for await (const c of req) body += c;
   const { using, methodCalls } = JSON.parse(body);
@@ -86,6 +86,7 @@ writeFileSync(cfgPath, JSON.stringify({
     personal: { email: "me@example.com", token: { env: "FM_TEST_TOKEN" }, allowSend: true, jmapSessionUrl: `http://127.0.0.1:${port}/session` },
     work: { email: "w@example.com", token: { command: "echo test-token" }, readOnly: true, jmapSessionUrl: `http://127.0.0.1:${port}/session` },
     cal: { email: "c@example.com", token: { command: "echo test-token" }, appPassword: "unused", calendarReadOnly: true, jmapSessionUrl: `http://127.0.0.1:${port}/session` },
+    nosub: { email: "login@example.com", token: { command: "echo test-token" }, jmapSessionUrl: `http://127.0.0.1:${port}/session-nosub` },
   },
 }));
 
@@ -166,6 +167,12 @@ r = await call("create_event", { account: "cal", summary: "x", start: "2026-12-0
 assert.ok(r.isError && /Calendars for "cal" are read-only/.test(r.text)); ok("calendarReadOnly blocks calendar writes");
 r = await call("update_emails", { account: "cal", ids: ["e1"], flagged: true });
 assert.ok(!r.isError); ok("calendarReadOnly still allows mail writes");
+
+r = await call("save_draft", { account: "nosub", inReplyTo: "e1", from: "Me <alias@example.com>", body: "Hi" });
+assert.ok(!r.isError, r.text);
+assert.deepEqual(last("Email/set").create.d.from, [{ name: "Me", email: "alias@example.com" }]); ok("draft uses given From without sending permission");
+r = await call("save_draft", { account: "nosub", to: ["a@b.com"], body: "Hi" });
+assert.deepEqual(last("Email/set").create.d.from, [{ name: null, email: "login@example.com" }]); ok("draft defaults to login address without sending permission");
 
 await client.close();
 api.close();
