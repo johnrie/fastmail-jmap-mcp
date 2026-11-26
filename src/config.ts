@@ -31,6 +31,8 @@ const AccountSchema = z.object({
   appPassword: SecretSchema.optional(),
   /** Block every write (flags, moves, drafts, sends, calendar edits) for this account. */
   readOnly: z.boolean().default(false),
+  /** Block calendar writes (create/update/delete events) even when mail writes are allowed. */
+  calendarReadOnly: z.boolean().default(false),
   /** Sending email is off unless explicitly enabled. Drafts are always allowed (unless readOnly). */
   allowSend: z.boolean().default(false),
   /** Permanent deletion (bypassing Trash) is off unless explicitly enabled. */

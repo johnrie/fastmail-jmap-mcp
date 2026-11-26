@@ -79,6 +79,7 @@ export function registerMailTools(server: McpServer, reg: AccountRegistry) {
         email: await a.email().catch(() => a.cfg.email ?? "(unavailable)"),
         default: a.name === reg.defaultName,
         readOnly: a.cfg.readOnly,
+        calendarReadOnly: a.cfg.readOnly || a.cfg.calendarReadOnly,
         canSend: a.cfg.allowSend && !a.cfg.readOnly,
         calendars: a.calendarsEnabled,
       }))),

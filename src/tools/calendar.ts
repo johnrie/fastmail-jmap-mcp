@@ -298,7 +298,7 @@ export function registerCalendarTools(server: McpServer, reg: AccountRegistry, d
     },
     handler(async (a: any) => {
       const acct = reg.get(a.account);
-      acct.assertWritable("create events");
+      acct.assertCalendarWritable("create events");
       const tz = a.timezone ?? defaultTz;
       const cal = await resolveCalendar(acct, a.calendar);
       const start = parseWhen(a.start, tz);
@@ -362,7 +362,7 @@ export function registerCalendarTools(server: McpServer, reg: AccountRegistry, d
     },
     handler(async (a: any) => {
       const acct = reg.get(a.account);
-      acct.assertWritable("update events");
+      acct.assertCalendarWritable("update events");
       const tz = a.timezone ?? defaultTz;
       const { obj } = await fetchEventObject(acct, a.url);
       const comp = parseIcs(obj.data);
@@ -424,7 +424,7 @@ export function registerCalendarTools(server: McpServer, reg: AccountRegistry, d
     },
     handler(async (a: { account?: string; url: string; etag?: string }) => {
       const acct = reg.get(a.account);
-      acct.assertWritable("delete events");
+      acct.assertCalendarWritable("delete events");
       const { obj } = await fetchEventObject(acct, a.url);
       const summary = masterOf(parseIcs(obj.data)).getFirstPropertyValue("summary");
       const dav = await acct.caldav();
