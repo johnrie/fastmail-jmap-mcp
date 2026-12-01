@@ -4,7 +4,8 @@
   "description": "Multi-account Fastmail MCP server (JMAP mail + CalDAV calendars)",
   "type": "module",
   "bin": {
-    "fastmail-jmap-mcp": "dist/index.js"
+    "fastmail-jmap-mcp": "dist/index.js",
+    "fastmail-unsub": "dist/unsub.js"
   },
   "main": "dist/index.js",
   "scripts": {
@@ -12,7 +13,9 @@
     "start": "node dist/index.js",
     "start:http": "node dist/index.js --http",
     "check": "node dist/index.js --check",
-    "test": "npm run build && node test/ical.test.mjs && node test/mock-jmap.test.mjs"
+    "test": "npm run build && node test/ical.test.mjs && node test/mock-jmap.test.mjs",
+    "unsub:scan": "node dist/unsub.js scan",
+    "unsub:process": "node dist/unsub.js process"
   },
   "engines": {
     "node": ">=20"

@@ -105,3 +105,14 @@ The tests run offline. They exercise every mail tool against a mock JMAP server,
 - `update_event` and `delete_event` act on the **whole series** of a recurring event. Single-occurrence edits are not supported yet.
 - `create_event` doesn't invite attendees. If you edit or delete an event that has attendees and you're the organizer, Fastmail may email them.
 - Attachments are listed with their `blobId`, but there is no download or attach tool yet.
+
+## Unsubscribe helper
+
+`dist/unsub.js` is a separate command, not an MCP tool. Run it from Terminal on the Mac so it can read the Keychain. Both commands are dry runs unless you add `--apply`.
+
+| Command | What it does |
+|---|---|
+| `npm run unsub:scan` | Scans the Inbox, finds every sender that sends list mail (has a `List-Unsubscribe` header), and tags the newest message from each with **Consider unsubscribing**. It skips senders already in Consider unsubscribing, unsubscribe, Unsubscribed or Unsubscribe manual, and mail with a protected label (receipts, statements, account notices). It writes a report to `unsub-scan-<date>.tsv`. |
+| `npm run unsub:process` | For each message you labeled **unsubscribe**: if the sender supports RFC 8058 one-click unsubscribe and the message passed DKIM, it POSTs the unsubscribe and relabels the message **Unsubscribed**. Anything else (mailto only, web page only, no DKIM pass, POST failed) goes to **Unsubscribe manual** for you. It never sends email. |
+
+Pass flags after `--`, e.g. `npm run unsub:scan -- --apply` or `npm run unsub:process -- --account professional --apply`.

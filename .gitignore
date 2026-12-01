@@ -3,3 +3,4 @@ dist/
 config.json
 *.local.json
 .env
+unsub-scan-*.tsv
