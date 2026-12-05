@@ -76,6 +76,13 @@ export const escapeText = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, 
 
 // ---- calendar helpers ------------------------------------------------------------
 
+/** tsdav returns a color as a string or, when the server wraps it in CDATA, as { _cdata }. */
+export function colorOf(v: unknown): string | undefined {
+  if (typeof v === "string") return v;
+  if (v && typeof v === "object" && typeof (v as { _cdata?: unknown })._cdata === "string") return (v as { _cdata: string })._cdata;
+  return undefined;
+}
+
 export function calName(c: DAVCalendar): string {
   return typeof c.displayName === "string" ? c.displayName : c.url;
 }
@@ -181,7 +188,7 @@ export function registerCalendarTools(server: McpServer, reg: AccountRegistry, d
     },
     handler(async (a: { account?: string }) => {
       const acct = reg.get(a.account);
-      return (await eventCalendars(acct)).map((c) => ({ name: calName(c), url: c.url, color: c.calendarColor, description: c.description }));
+      return (await eventCalendars(acct)).map((c) => ({ name: calName(c), url: c.url, color: colorOf(c.calendarColor), description: c.description }));
     }),
   );
 

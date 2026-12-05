@@ -12,7 +12,7 @@ import type { DAVCalendar, DAVCalendarObject } from "tsdav";
 import { z } from "zod";
 import type { Account, AccountRegistry } from "../accounts.js";
 import { handler, truncate } from "../util.js";
-import { calName, escapeText, fmtUtc, fmtWall, parseIcs, parseWhen, wallInZone, wallToInstant, type When } from "./calendar.js";
+import { calName, colorOf, escapeText, fmtUtc, fmtWall, parseIcs, parseWhen, wallInZone, wallToInstant, type When } from "./calendar.js";
 
 type Component = InstanceType<typeof ICAL.Component>;
 type Time = InstanceType<typeof ICAL.Time>;
@@ -309,7 +309,7 @@ export function registerReminderTools(server: McpServer, reg: AccountRegistry, d
     },
     handler(async (a: { account?: string }) => {
       const acct = reg.get(a.account);
-      return (await reminderLists(acct)).map((c) => ({ name: listName(c), url: c.url, color: c.calendarColor }));
+      return (await reminderLists(acct)).map((c) => ({ name: listName(c), url: c.url, color: colorOf(c.calendarColor) }));
     }),
   );
 
