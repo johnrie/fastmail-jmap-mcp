@@ -6,7 +6,8 @@
  *     Scans the Inbox, groups mail by sender, and for every sender that sends
  *     list mail (has a List-Unsubscribe header) tags the NEWEST such message with
  *     "Consider unsubscribing". Senders already tagged, queued or done are skipped,
- *     as is mail carrying a protected label. Dry run unless --apply.
+ *     as is mail carrying a label listed in the config's unsub.protectedLabels.
+ *     Dry run unless --apply.
  *
  *   node dist/unsub.js process [--account personal] [--apply]
  *     For each message in the "unsubscribe" label:
@@ -28,14 +29,6 @@ const LABEL = {
   manual: "Unsubscribe manual",
 };
 
-/** Mail carrying any of these labels (or sub-labels) is never treated as marketing. */
-const PROTECTED_PREFIXES = [
-  "Online/Account Notices",
-  "Receipts",
-  "Retail/Receipts & Records",
-  "Finance/Statements",
-  "Finance/Payment Alerts",
-];
 
 const PROPS = [
   "id", "from", "subject", "receivedAt", "mailboxIds",
@@ -109,13 +102,13 @@ async function setLabels(acct: Account, ids: string[], add: string[], remove: st
 const sender = (e: any): string => (e.from?.[0]?.email ?? "").toLowerCase();
 const hasListUnsub = (e: any): boolean => Array.isArray(e["header:List-Unsubscribe:asURLs"]) && e["header:List-Unsubscribe:asURLs"].length > 0;
 
-async function scan(acct: Account, apply: boolean) {
+async function scan(acct: Account, apply: boolean, protectedLabels: string[]) {
   const mbs = await acct.mailboxes(true);
   const pathById = new Map(mbs.map((m) => [m.id, m.path]));
   const isProtected = (e: any) =>
     Object.keys(e.mailboxIds ?? {}).some((id) => {
       const p = pathById.get(id) ?? "";
-      return PROTECTED_PREFIXES.some((pre) => p === pre || p.startsWith(pre + "/"));
+      return protectedLabels.some((pre) => p === pre || p.startsWith(pre + "/"));
     });
 
   // Senders already handled anywhere in the account (tagged, queued, done, manual).
@@ -220,9 +213,10 @@ async function processQueue(acct: Account, apply: boolean) {
 
 async function main() {
   const { cmd, apply, account } = args();
-  const acct = new AccountRegistry(loadConfig()).get(account);
+  const cfg = loadConfig();
+  const acct = new AccountRegistry(cfg).get(account);
   if (apply) acct.assertWritable("change labels");
-  if (cmd === "scan") return scan(acct, apply);
+  if (cmd === "scan") return scan(acct, apply, cfg.unsub.protectedLabels);
   if (cmd === "process") return processQueue(acct, apply);
   log("Usage: node dist/unsub.js scan|process [--account NAME] [--apply]");
   process.exit(2);

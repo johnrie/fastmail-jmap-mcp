@@ -1,7 +1,11 @@
 {
   "name": "fastmail-jmap-mcp",
   "version": "0.1.0",
-  "description": "Multi-account Fastmail MCP server (JMAP mail + CalDAV calendars)",
+  "description": "Multi-account Fastmail MCP server: JMAP mail, CalDAV calendars and Apple Reminders lists",
+  "keywords": ["mcp", "model-context-protocol", "fastmail", "jmap", "caldav", "email", "calendar", "reminders", "claude"],
+  "repository": { "type": "git", "url": "git+https://github.com/johnrie/fastmail-jmap-mcp.git" },
+  "homepage": "https://github.com/johnrie/fastmail-jmap-mcp#readme",
+  "bugs": { "url": "https://github.com/johnrie/fastmail-jmap-mcp/issues" },
   "type": "module",
   "bin": {
     "fastmail-jmap-mcp": "dist/index.js",

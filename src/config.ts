@@ -43,6 +43,11 @@ const AccountSchema = z.object({
 });
 export type AccountConfig = z.infer<typeof AccountSchema>;
 
+const UnsubSchema = z.object({
+  /** Mail carrying any of these labels (or their sub-labels) is never tagged by `unsub scan`. */
+  protectedLabels: z.array(z.string().min(1)).default([]),
+});
+
 const ConfigSchema = z.object({
   defaultAccount: z.string().optional(),
   /** IANA zone used to interpret/display calendar times. Defaults to the system zone. */
@@ -51,6 +56,8 @@ const ConfigSchema = z.object({
     (a) => Object.keys(a).length > 0,
     "At least one account is required",
   ),
+  /** Settings for the separate unsubscribe helper (dist/unsub.js). */
+  unsub: UnsubSchema.default({ protectedLabels: [] }),
 });
 export type Config = z.infer<typeof ConfigSchema>;
 

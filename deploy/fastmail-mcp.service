@@ -1,4 +1,5 @@
-# Draft systemd unit for Phase 2 (Raspberry Pi). Not yet tested on the Pi.
+# Example systemd unit for running the server in HTTP mode on a Linux host.
+# See docs/remote-deployment.md. Adjust paths and credential names to your setup.
 [Unit]
 Description=Fastmail MCP server (HTTP)
 After=network-online.target

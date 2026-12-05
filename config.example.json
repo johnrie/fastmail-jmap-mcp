@@ -14,5 +14,8 @@
       "token": { "env": "FASTMAIL_FAMILY_TOKEN" },
       "readOnly": true
     }
+  },
+  "unsub": {
+    "protectedLabels": ["Receipts", "Finance/Statements"]
   }
 }

@@ -18,7 +18,7 @@ function buildServer(cfg: Config, reg: AccountRegistry): McpServer {
     {
       instructions:
         `Fastmail access for ${reg.names().length} account(s): ${reg.names().join(", ")} (default "${reg.defaultName}"). ` +
-        "Every tool takes an optional `account`. Apple Reminders lists stored on these accounts are read and changed with the *_reminder tools, live, no Mac needed. Mailboxes and labels are the same thing in Fastmail; refer to them by role " +
+        "Every tool takes an optional `account`. Apple Reminders lists stored on these accounts are read and changed directly with the *_reminder tools. Mailboxes and labels are the same thing in Fastmail; refer to them by role " +
         '("inbox", "archive", "trash"), full path or id. Prefer save_draft over send_email unless the user explicitly asks to send.',
     },
   );

@@ -1,9 +1,18 @@
 # fastmail-jmap-mcp
 
-An MCP server that gives Claude access to **several Fastmail accounts at once**: mail and labels over JMAP, calendars over CalDAV.
+A [Model Context Protocol](https://modelcontextprotocol.io) server that gives Claude (or any MCP client) access to **several Fastmail accounts at once**: mail and labels over JMAP, and calendars and Apple Reminders lists over CalDAV.
 
-- **Phase 1 (this):** runs locally over stdio for Claude Code or Claude Desktop.
-- **Phase 2:** the same binary runs as an HTTP server on a Raspberry Pi. See [docs/PHASE2.md](docs/PHASE2.md).
+It runs in two modes:
+
+- **Local (stdio):** for Claude Code or Claude Desktop on the same machine. This is the default.
+- **Remote (HTTP):** a bearer-token-protected Streamable HTTP endpoint for running on a server or home lab. See [docs/remote-deployment.md](docs/remote-deployment.md).
+
+Sending email is off by default, and every account can be made read-only, so you can decide how much the model is allowed to do.
+
+## Requirements
+
+- Node.js 20 or later
+- A Fastmail account (any plan with API access)
 
 ## Tools
 
@@ -31,7 +40,7 @@ Each account needs:
    - **Email submission**. Needed for `send_email` and `list_identities`. Drafts work without it.
 2. **An app password with CalDAV access**, for calendars. This is optional. Go to **Settings → Privacy & Security → App passwords → New app password** and choose access **Calendars (CalDAV)**. Fastmail API tokens don't expose calendars yet, which is why calendars go over CalDAV.
 
-Keep secrets out of the config file. A secret can be any of these:
+Keep secrets out of the config file. A secret can be any of these (the `command` form works with the macOS Keychain, `pass`, the 1Password CLI, `systemd-creds` and similar tools):
 
 ```jsonc
 "token": "fmu1-…"                                    // literal (testing only)
@@ -39,7 +48,7 @@ Keep secrets out of the config file. A secret can be any of these:
 "token": { "command": "security find-generic-password -s fastmail-mcp -a personal-token -w" }  // any command's stdout
 ```
 
-To store secrets in the macOS Keychain, run these. Each one prompts for the value, so it never lands in your shell history.
+For example, to store secrets in the macOS Keychain, run these. Each one prompts for the value, so it never lands in your shell history.
 
 ```bash
 security add-generic-password -s fastmail-mcp -a personal-token -w
@@ -100,7 +109,12 @@ Add this to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 npm test
 ```
 
-The tests run offline. They exercise every mail tool against a mock JMAP server, and check iCalendar parsing and recurrence expansion (including DST and moved occurrences) and the reminder (VTODO) handling: due dates, alerts, priority, and completing a repeating reminder. They do not cover the live CalDAV round-trip; use `npm run check` against a real account for that.
+The tests run offline. They exercise every mail tool against a mock JMAP server, and check iCalendar parsing and recurrence expansion (including DST and moved occurrences) and the reminder (VTODO) handling: due dates, alerts, priority, and completing a repeating reminder. They do not cover the live round-trip; for that, run `npm run check` against a real account, then optionally:
+
+```bash
+node test/live-smoke.mjs [account]         # read-only: counts only, never prints message content
+node test/live-write-smoke.mjs [account]   # creates a temporary label and draft, then cleans up
+```
 
 ## Notes and limits
 
@@ -113,11 +127,25 @@ The tests run offline. They exercise every mail tool against a mock JMAP server,
 
 ## Unsubscribe helper
 
-`dist/unsub.js` is a separate command, not an MCP tool. Run it from Terminal on the Mac so it can read the Keychain. Both commands are dry runs unless you add `--apply`.
+`dist/unsub.js` is a separate command-line tool, not an MCP tool. It uses the same config file, so run it where your secrets can be read (for example, from a terminal on the Mac that holds the Keychain entries). Both commands are dry runs unless you add `--apply`.
 
 | Command | What it does |
 |---|---|
-| `npm run unsub:scan` | Scans the Inbox, finds every sender that sends list mail (has a `List-Unsubscribe` header), and tags the newest message from each with **Consider unsubscribing**. It skips senders already in Consider unsubscribing, unsubscribe, Unsubscribed or Unsubscribe manual, and mail with a protected label (receipts, statements, account notices). It writes a report to `unsub-scan-<date>.tsv`. |
+| `npm run unsub:scan` | Scans the Inbox, finds every sender that sends list mail (has a `List-Unsubscribe` header), and tags the newest message from each with **Consider unsubscribing**. It skips senders already in Consider unsubscribing, unsubscribe, Unsubscribed or Unsubscribe manual, and mail carrying any label listed in the config's `unsub.protectedLabels` (or a sub-label of one). It writes a report to `unsub-scan-<date>.tsv`. |
 | `npm run unsub:process` | For each message you labeled **unsubscribe**: if the sender supports RFC 8058 one-click unsubscribe and the message passed DKIM, it POSTs the unsubscribe and relabels the message **Unsubscribed**. Anything else (mailto only, web page only, no DKIM pass, POST failed) goes to **Unsubscribe manual** for you. It never sends email. |
 
-Pass flags after `--`, e.g. `npm run unsub:scan -- --apply` or `npm run unsub:process -- --account professional --apply`.
+Pass flags after `--`, e.g. `npm run unsub:scan -- --apply` or `npm run unsub:process -- --account work --apply`.
+
+To keep important mail out of the scan, list its labels in the config:
+
+```json
+"unsub": { "protectedLabels": ["Receipts", "Finance/Statements"] }
+```
+
+## Contributing
+
+Issues and pull requests are welcome. Please run `npm test` before opening a pull request, and never include real tokens, addresses or message content in issues, tests or logs.
+
+## License
+
+[MIT](LICENSE)
