@@ -16,6 +16,9 @@ Every tool takes an optional `account`. If you leave it out, the `defaultAccount
 | Labels / mailboxes | `list_mailboxes`, `create_mailbox`, `update_mailbox` (rename/move), `delete_mailbox` |
 | Compose | `list_identities`, `save_draft`, `send_email` (only works when `allowSend` is on) |
 | Calendars | `list_calendars`, `list_events` (expands recurring events), `create_event`, `update_event`, `delete_event` |
+| Reminders | `list_reminder_lists`, `list_reminders`, `create_reminder`, `update_reminder`, `complete_reminder`, `delete_reminder` |
+
+**Reminders** are Apple Reminders lists stored on Fastmail. When a Fastmail account is added to Apple's Internet Accounts with Reminders turned on, Apple keeps that account's lists on Fastmail as task-only CalDAV collections (VTODO). Fastmail's web app doesn't show them, but these tools read and change them directly, and your devices pick the changes up at their next sync. They use the same app password as calendars.
 
 You can refer to a mailbox or label by its role (`inbox`, `archive`, `trash`, `junk`, `sent`, `drafts`), its full path (`Work/Clients`), a unique name, or its id. In Fastmail, labels and folders are the same JMAP object: adding a label means adding a mailbox to the email's `mailboxIds`.
 
@@ -51,7 +54,7 @@ security add-generic-password -s fastmail-mcp -a personal-caldav -w
 | Setting | Default | Effect |
 |---|---|---|
 | `readOnly` | `false` | Refuses every write: flags, moves, drafts, sends and calendar edits |
-| `calendarReadOnly` | `false` | Refuses calendar writes (create, update, delete events) while still allowing mail writes |
+| `calendarReadOnly` | `false` | Refuses calendar and reminder writes (create, update, complete, delete) while still allowing mail writes |
 | `allowSend` | `false` | `send_email` refuses unless this is `true`. `save_draft` always works. |
 | `allowPermanentDelete` | `false` | `delete_emails` can only move mail to Trash |
 
@@ -97,13 +100,15 @@ Add this to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 npm test
 ```
 
-The tests run offline. They exercise every mail tool against a mock JMAP server, and check iCalendar parsing and recurrence expansion (including DST and moved occurrences). They do not cover the live CalDAV round-trip; use `npm run check` against a real account for that.
+The tests run offline. They exercise every mail tool against a mock JMAP server, and check iCalendar parsing and recurrence expansion (including DST and moved occurrences) and the reminder (VTODO) handling: due dates, alerts, priority, and completing a repeating reminder. They do not cover the live CalDAV round-trip; use `npm run check` against a real account for that.
 
 ## Notes and limits
 
 - One-off events are stored in UTC. Recurring events are stored with a `TZID` so they follow daylight-saving changes. Naive times such as `2026-12-01T14:00` are read in `timezone` from the config, or the system zone if that isn't set.
 - `update_event` and `delete_event` act on the **whole series** of a recurring event. Single-occurrence edits are not supported yet.
 - `create_event` doesn't invite attendees. If you edit or delete an event that has attendees and you're the organizer, Fastmail may email them.
+- Completing a repeating reminder works like Apple Reminders: a completed copy of this occurrence is saved, and the reminder moves on to its next due date. Changes to a repeating reminder apply to the series.
+- Reminders can't be moved between lists, and Apple-only features of iCloud reminders (tags, sections, subtasks, images) don't exist on CalDAV lists.
 - Attachments are listed with their `blobId`, but there is no download or attach tool yet.
 
 ## Unsubscribe helper
