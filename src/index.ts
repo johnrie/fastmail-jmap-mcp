@@ -8,6 +8,7 @@ import { AccountRegistry } from "./accounts.js";
 import { configPath, loadConfig, type Config } from "./config.js";
 import { registerCalendarTools } from "./tools/calendar.js";
 import { registerMailTools } from "./tools/mail.js";
+import { isReminderList, registerReminderTools } from "./tools/reminders.js";
 
 const log = (...a: unknown[]) => console.error("[fastmail-mcp]", ...a); // stdout is the MCP channel in stdio mode
 
@@ -17,13 +18,15 @@ function buildServer(cfg: Config, reg: AccountRegistry): McpServer {
     {
       instructions:
         `Fastmail access for ${reg.names().length} account(s): ${reg.names().join(", ")} (default "${reg.defaultName}"). ` +
-        "Every tool takes an optional `account`. Mailboxes and labels are the same thing in Fastmail; refer to them by role " +
+        "Every tool takes an optional `account`. Apple Reminders lists stored on these accounts are read and changed with the *_reminder tools, live, no Mac needed. Mailboxes and labels are the same thing in Fastmail; refer to them by role " +
         '("inbox", "archive", "trash"), full path or id. Prefer save_draft over send_email unless the user explicitly asks to send.',
     },
   );
   registerMailTools(server, reg);
   if (reg.all().some((a) => a.calendarsEnabled)) {
-    registerCalendarTools(server, reg, cfg.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
+    const tz = cfg.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+    registerCalendarTools(server, reg, tz);
+    registerReminderTools(server, reg, tz);
   }
   return server;
 }
@@ -39,7 +42,10 @@ async function check(reg: AccountRegistry) {
       console.log(`✓ ${a.name} (${s.username}) — ${mbs.length} mailboxes, inbox unread ${inbox?.unreadEmails ?? "?"}; scopes: ${caps.join(", ")}`);
       if (a.calendarsEnabled) {
         const cals = await (await a.caldav()).fetchCalendars();
-        console.log(`  ✓ CalDAV — ${cals.length} calendars: ${cals.map((c) => (typeof c.displayName === "string" ? c.displayName : c.url)).join(", ")}`);
+        const name = (c: (typeof cals)[number]) => (typeof c.displayName === "string" ? c.displayName : c.url);
+        const lists = cals.filter(isReminderList);
+        console.log(`  ✓ CalDAV — ${cals.length - lists.length} calendars: ${cals.filter((c) => !isReminderList(c)).map(name).join(", ")}`);
+        console.log(`  ✓ Reminders — ${lists.length} lists${lists.length ? `: ${lists.map(name).join(", ")}` : " (turn on Reminders for this account in Apple's Internet Accounts)"}`);
       } else {
         console.log("  – calendars not configured (no appPassword)");
       }

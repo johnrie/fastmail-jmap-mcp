@@ -20,7 +20,7 @@ const HAS_OFFSET = /(Z|[+-]\d{2}:?\d{2})$/i;
 
 interface Wall { y: number; mo: number; d: number; h: number; mi: number; s: number }
 
-function wallInZone(date: Date, tz: string): Wall {
+export function wallInZone(date: Date, tz: string): Wall {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("en-US", {
       timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit",
@@ -30,7 +30,7 @@ function wallInZone(date: Date, tz: string): Wall {
   return { y: +parts.year, mo: +parts.month, d: +parts.day, h: +parts.hour, mi: +parts.minute, s: +parts.second };
 }
 
-function wallToInstant(w: Wall, tz: string): Date {
+export function wallToInstant(w: Wall, tz: string): Date {
   const asUtc = Date.UTC(w.y, w.mo - 1, w.d, w.h, w.mi, w.s);
   let t = asUtc;
   for (let i = 0; i < 2; i++) {
@@ -42,13 +42,13 @@ function wallToInstant(w: Wall, tz: string): Date {
 }
 
 const pad = (n: number, l = 2) => String(n).padStart(l, "0");
-const fmtWall = (w: Wall) => `${pad(w.y, 4)}${pad(w.mo)}${pad(w.d)}T${pad(w.h)}${pad(w.mi)}${pad(w.s)}`;
-const fmtUtc = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+export const fmtWall = (w: Wall) => `${pad(w.y, 4)}${pad(w.mo)}${pad(w.d)}T${pad(w.h)}${pad(w.mi)}${pad(w.s)}`;
+export const fmtUtc = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 
-type When = { allDay: true; date: string } | { allDay: false; instant: Date };
+export type When = { allDay: true; date: string } | { allDay: false; instant: Date };
 
 /** "2026-11-25" → all-day; ISO with offset/Z → that instant; naive "2026-11-25T14:00" → wall time in tz. */
-function parseWhen(input: string, tz: string): When {
+export function parseWhen(input: string, tz: string): When {
   if (DATE_ONLY.test(input)) return { allDay: true, date: input };
   if (HAS_OFFSET.test(input)) {
     const d = new Date(input);
@@ -60,7 +60,7 @@ function parseWhen(input: string, tz: string): When {
   return { allDay: false, instant: wallToInstant({ y: +m[1], mo: +m[2], d: +m[3], h: +m[4], mi: +m[5], s: +(m[6] ?? 0) }, tz) };
 }
 
-function addDays(date: string, n: number): string {
+export function addDays(date: string, n: number): string {
   const d = new Date(`${date}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
@@ -72,17 +72,18 @@ function dateLine(name: "DTSTART" | "DTEND", w: When, tz: string, useTzid: boole
   return useTzid ? `${name};TZID=${tz}:${fmtWall(wallInZone(w.instant, tz))}` : `${name}:${fmtUtc(w.instant)}`;
 }
 
-const escapeText = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+export const escapeText = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 
 // ---- calendar helpers ------------------------------------------------------------
 
-function calName(c: DAVCalendar): string {
+export function calName(c: DAVCalendar): string {
   return typeof c.displayName === "string" ? c.displayName : c.url;
 }
 
 async function eventCalendars(acct: Account): Promise<DAVCalendar[]> {
   const dav = await acct.caldav();
   const cals = await dav.fetchCalendars();
+  // Reminder lists (VTODO-only collections) are handled by tools/reminders.ts.
   return cals.filter((c) => !c.components || c.components.includes("VEVENT"));
 }
 
@@ -108,7 +109,7 @@ async function fetchEventObject(acct: Account, url: string): Promise<{ cal: DAVC
   return { cal, obj };
 }
 
-function parseIcs(data: string): Component {
+export function parseIcs(data: string): Component {
   const comp = new ICAL.Component(ICAL.parse(data));
   for (const vtz of comp.getAllSubcomponents("vtimezone")) {
     try {
