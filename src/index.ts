@@ -8,7 +8,7 @@ import { AccountRegistry } from "./accounts.js";
 import { configPath, loadConfig, type Config } from "./config.js";
 import { registerCalendarTools } from "./tools/calendar.js";
 import { registerMailTools } from "./tools/mail.js";
-import { isReminderList, registerReminderTools } from "./tools/reminders.js";
+import { isReminderList, listName, registerReminderTools } from "./tools/reminders.js";
 
 const log = (...a: unknown[]) => console.error("[fastmail-mcp]", ...a); // stdout is the MCP channel in stdio mode
 
@@ -45,7 +45,7 @@ async function check(reg: AccountRegistry) {
         const name = (c: (typeof cals)[number]) => (typeof c.displayName === "string" ? c.displayName : c.url);
         const lists = cals.filter(isReminderList);
         console.log(`  ✓ CalDAV — ${cals.length - lists.length} calendars: ${cals.filter((c) => !isReminderList(c)).map(name).join(", ")}`);
-        console.log(`  ✓ Reminders — ${lists.length} lists${lists.length ? `: ${lists.map(name).join(", ")}` : " (turn on Reminders for this account in Apple's Internet Accounts)"}`);
+        console.log(`  ✓ Reminders — ${lists.length} lists${lists.length ? `: ${lists.map(listName).join(", ")}` : " (turn on Reminders for this account in Apple's Internet Accounts)"}`);
       } else {
         console.log("  – calendars not configured (no appPassword)");
       }
