@@ -1,7 +1,7 @@
 // Offline check of the reminder (VTODO) handling. Usage: node test/reminders.test.mjs (after npm run build)
 import assert from "node:assert/strict";
 import ICAL from "ical.js";
-import { buildTodo, completeTodo, describeTodo, instantOf, isReminderList, nextDue, setDue, todoOf } from "../dist/tools/reminders.js";
+import { buildTodo, completeTodo, describeTodo, instantOf, isReminderList, listName, nextDue, setDue, todoOf } from "../dist/tools/reminders.js";
 import { parseIcs, parseWhen } from "../dist/tools/calendar.js";
 
 const TZ = "America/Chicago";
@@ -12,7 +12,9 @@ assert.equal(isReminderList({ components: ["VTODO"] }), true);
 assert.equal(isReminderList({ components: ["VEVENT"] }), false);
 assert.equal(isReminderList({ components: ["VEVENT", "VTODO"] }), false);
 assert.equal(isReminderList({}), false);
-console.log("✓ reminder lists are VTODO-only collections");
+assert.equal(listName({ displayName: "DEFAULT_TASK_CALENDAR_NAME", url: "u" }), "Reminders");
+assert.equal(listName({ displayName: "Groceries", url: "u" }), "Groceries");
+console.log("✓ reminder lists are VTODO-only collections; Apple's default list reads as Reminders");
 
 // 2. A timed one-off reminder: UTC due, alert at due time, priority, notes.
 let ics = buildTodo({ title: "Call the dentist, today", notes: "Line 1\nLine 2", due: parseWhen("2026-12-07T09:30", TZ), priority: "high" }, TZ, now);

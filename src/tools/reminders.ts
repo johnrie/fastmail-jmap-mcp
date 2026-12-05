@@ -34,6 +34,14 @@ export function priorityName(n: number | null | undefined): PriorityName {
 
 // ---- lists --------------------------------------------------------------------
 
+/** Apple names an account's default list with this placeholder and shows it as "Reminders". */
+const APPLE_DEFAULT_LIST = "DEFAULT_TASK_CALENDAR_NAME";
+
+export function listName(c: DAVCalendar): string {
+  const name = calName(c);
+  return name === APPLE_DEFAULT_LIST ? "Reminders" : name;
+}
+
 export function isReminderList(c: DAVCalendar): boolean {
   return Array.isArray(c.components) && c.components.includes("VTODO") && !c.components.includes("VEVENT");
 }
@@ -48,10 +56,10 @@ async function resolveList(acct: Account, ref?: string): Promise<DAVCalendar> {
   if (!lists.length) {
     throw new Error(`"${acct.name}" has no reminder lists. Turn on Reminders for this account in Apple's Internet Accounts first.`);
   }
-  if (!ref) return lists.find((c) => calName(c).toLowerCase() === "reminders") ?? lists[0];
+  if (!ref) return lists.find((c) => listName(c).toLowerCase() === "reminders") ?? lists[0];
   const lc = ref.toLowerCase();
-  const hit = lists.find((c) => c.url === ref) ?? lists.find((c) => calName(c).toLowerCase() === lc);
-  if (!hit) throw new Error(`No reminder list "${ref}". Available: ${lists.map(calName).join(", ")}`);
+  const hit = lists.find((c) => c.url === ref) ?? lists.find((c) => listName(c).toLowerCase() === lc);
+  if (!hit) throw new Error(`No reminder list "${ref}". Available: ${lists.map(listName).join(", ")}`);
   return hit;
 }
 
@@ -107,7 +115,7 @@ const localFmt = (tz: string, withTime: boolean) =>
     ...(withTime ? { hour: "numeric", minute: "2-digit", timeZoneName: "short" } : {}),
   });
 
-export function describeTodo(listName: string, obj: { url: string; etag?: string }, todo: Component, tz: string, now = new Date()) {
+export function describeTodo(list: string, obj: { url: string; etag?: string }, todo: Component, tz: string, now = new Date()) {
   const due = timeOf(todo, "due");
   const status = String(todo.getFirstPropertyValue("status") ?? "NEEDS-ACTION").toUpperCase();
   const completed = status === "COMPLETED";
@@ -120,7 +128,7 @@ export function describeTodo(listName: string, obj: { url: string; etag?: string
     else overdue = instantOf(due, tz) < now;
   }
   return {
-    list: listName,
+    list,
     url: obj.url,
     etag: obj.etag,
     uid: String(todo.getFirstPropertyValue("uid") ?? ""),
@@ -301,7 +309,7 @@ export function registerReminderTools(server: McpServer, reg: AccountRegistry, d
     },
     handler(async (a: { account?: string }) => {
       const acct = reg.get(a.account);
-      return (await reminderLists(acct)).map((c) => ({ name: calName(c), url: c.url, color: c.calendarColor }));
+      return (await reminderLists(acct)).map((c) => ({ name: listName(c), url: c.url, color: c.calendarColor }));
     }),
   );
 
@@ -347,7 +355,7 @@ export function registerReminderTools(server: McpServer, reg: AccountRegistry, d
           } catch {
             continue;
           }
-          const r = describeTodo(calName(list), obj, todo, tz);
+          const r = describeTodo(listName(list), obj, todo, tz);
           if (r.completed && !a.includeCompleted) continue;
           if (q && !`${r.title} ${r.notes ?? ""}`.toLowerCase().includes(q)) continue;
           if (before) {
@@ -405,7 +413,7 @@ export function registerReminderTools(server: McpServer, reg: AccountRegistry, d
       const filename = `${uid}.ics`;
       const res = await dav.createCalendarObject({ calendar: list, iCalString: ics, filename });
       if (!res.ok) throw new Error(`CalDAV create failed: ${res.status} ${await res.text()}`);
-      return { created: true, list: calName(list), url: new URL(filename, list.url).href, uid, title: a.title };
+      return { created: true, list: listName(list), url: new URL(filename, list.url).href, uid, title: a.title };
     }),
   );
 
@@ -457,7 +465,7 @@ export function registerReminderTools(server: McpServer, reg: AccountRegistry, d
       const res = await dav.updateCalendarObject({ calendarObject: { url: obj.url, data: comp.toString(), etag: a.etag ?? obj.etag } });
       if (res.status === 412) throw new Error("Reminder changed on the server since it was read; fetch it again and retry.");
       if (!res.ok) throw new Error(`CalDAV update failed: ${res.status} ${await res.text()}`);
-      return { updated: true, ...describeTodo(calName(list), { url: obj.url }, todo, tz) };
+      return { updated: true, ...describeTodo(listName(list), { url: obj.url }, todo, tz) };
     }),
   );
 
