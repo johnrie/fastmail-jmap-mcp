@@ -1,5 +1,7 @@
 # fastmail-jmap-mcp
 
+[![Tests](https://github.com/johnrie/fastmail-jmap-mcp/actions/workflows/test.yml/badge.svg)](https://github.com/johnrie/fastmail-jmap-mcp/actions/workflows/test.yml)
+
 A [Model Context Protocol](https://modelcontextprotocol.io) server that gives Claude (or any MCP client) access to **several Fastmail accounts at once**: mail and labels over JMAP, and calendars and Apple Reminders lists over CalDAV.
 
 It runs in two modes:
@@ -7,7 +9,7 @@ It runs in two modes:
 - **Local (stdio):** for Claude Code or Claude Desktop on the same machine. This is the default.
 - **Remote (HTTP):** a bearer-token-protected Streamable HTTP endpoint for running on a server or home lab. See [docs/remote-deployment.md](docs/remote-deployment.md).
 
-Sending email is off by default, and every account can be made read-only, so you can decide how much the model is allowed to do.
+Sending email is off by default, and every account can be made read-only, so you can decide how much the model is allowed to do. [Design decisions](docs/design-decisions.md) explains why it works this way.
 
 ## Requirements
 
